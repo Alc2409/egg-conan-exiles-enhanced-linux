@@ -1,0 +1,960 @@
+_comment: 'DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL'
+meta:
+  version: PLCN_v3
+  update_url: null
+exported_at: '2026-11-20T02:32:58+00:00'
+name: 'Conan Exiles Enhanced (Linux)'
+author: info@goover.de
+uuid: b8e3f9a2-6c14-4d2e-9187-3a5c70d1e8f4
+description: |-
+  Conan Exiles is an open-world survival game set in the brutal lands of Conan the Barbarian.
+  Survive in a savage world, build your kingdom, and dominate your enemies in brutal combat
+  and epic warfare.
+
+  This egg runs the native Linux Dedicated Server introduced with Conan Exiles Enhanced (UE5,
+  May 2026). No Wine required.
+icon: null
+tags:
+  - goover.dev
+features:
+  - steam_disk_space
+docker_images:
+  'ghcr.io/goover/nonfree:conan-linux': 'ghcr.io/goover/nonfree:conan-linux'
+file_denylist: {  }
+startup_commands:
+  Default: './ConanSandbox/Binaries/Linux/ConanSandboxServer-Linux-Shipping -log -Port={{SERVER_PORT}} -QueryPort={{QUERY_PORT}} -MULTIHOME=0.0.0.0 -MaxPlayers={{MAX_PLAYERS}}'
+config:
+  files:
+    ConanSandbox/Saved/Config/LinuxServer/ServerSettings.ini:
+      parser: ini
+      find:
+        ServerSettings.AdminPassword: '{{server.environment.ADMIN_PW}}'
+        ServerSettings.ServerName: '{{server.environment.SRV_NAME}}'
+        ServerSettings.IsBattlEyeEnabled: '{{server.environment.BATTLEEYE}}'
+        ServerSettings.PVPEnabled: '{{server.environment.PVP}}'
+        ServerSettings.ServerPassword: '{{server.environment.SRV_PW}}'
+        ServerSettings.serverRegion: '{{server.environment.SRV_REGION}}'
+        ServerSettings.MaxNudity: '{{server.environment.MAX_NUDITY}}'
+        ServerSettings.ServerMessageOfTheDay: '{{server.environment.MOTD}}'
+        ServerSettings.MaxAllowedPing: '{{server.environment.MAX_PING}}'
+        ServerSettings.KickAFKTime: '{{server.environment.AFK_KICK_TIME}}'
+        ServerSettings.PlayerXPRateMultiplier: '{{server.environment.XP_RATE}}'
+        ServerSettings.PlayerDamageMultiplier: '{{server.environment.PLAYER_DAMAGE}}'
+        ServerSettings.NPCDamageMultiplier: '{{server.environment.NPC_DAMAGE}}'
+        ServerSettings.DisableBuildingAbandonment: '{{server.environment.DISABLE_DECAY}}'
+    ConanSandbox/Saved/Config/LinuxServer/Engine.ini:
+      parser: ini
+      find:
+        OnlineSubsystem.ServerPassword: '{{server.environment.SRV_PW}}'
+        OnlineSubsystem.ServerName: '{{server.environment.SRV_NAME}}'
+        OnlineSubsystemNull.GameServerQueryPort: '{{server.environment.QUERY_PORT}}'
+    ConanSandbox/Saved/Config/LinuxServer/Game.ini:
+      parser: ini
+      find:
+        RconPlugin.RconEnabled: '{{server.environment.RCON}}'
+        RconPlugin.RconPort: '{{server.environment.RCON_PORT}}'
+        RconPlugin.RconPassword: '{{server.environment.RCON_PW}}'
+        RconPlugin.RconMaxKarma: '{{server.environment.RCON_KARMA}}'
+        RconPlugin.RconMessageMethod: '{{server.environment.RCON_METHOD}}'
+  startup:
+    done: '0]LogServerStats: Startup report. StartupTime='
+  logs: {  }
+  stop: ^C
+scripts:
+  installation:
+    script: |-
+      #!/bin/bash
+      # ------------------------------------------------
+      # Generic Installscript Template for Pelican Eggs (Linux)
+      # License: All Rights reserved
+      # Author: gOOvER (https://discord.goover.dev)
+      # Donate: https://donate.goover.dev
+      # ------------------------------------------------
+
+      set -euo pipefail  # Strict error handling
+
+      # ----------------------------
+      # Environment Setup
+      # ----------------------------
+      HOME=/mnt/server
+      export HOME
+
+      # Ensure /mnt is owned by root
+      chown -R root:root /mnt
+
+      # ----------------------------
+      # Game Specific Configuration
+      # ----------------------------
+      GAME_NAME="Conan Exile Enhanced"   # <--- name of the game (internal placeholder)
+
+      # Steam Client AppID for steam_appid.txt (optional, leave empty if not needed)
+      SteamAppId="${SteamAppId:-}"  # <--- optional client AppID
+
+      # ----------------------------
+      # Configuration Initialization
+      # ----------------------------
+      CONFIG_INIT=0
+      CONFIG_FILE_NAME="Game.ini"
+      CONFIG_DIR="$HOME/ConanSandbox/Saved/Config/LinuxServer"
+      CONFIG_URL="https://URL_TO_RAW_FILE_ON_GITHUB/$CONFIG_FILE_NAME"
+      STEAMCMD_DIR="$HOME/steamcmd"
+
+      # ----------------------------
+      # Library Copy Configuration (optional)
+      # ("/path/src.so|/path/dest.so" "/path/src2.so|/path/dest2.so")
+      # ----------------------------
+      LIB_COPY_ITEMS=() # <--- optional
+
+      # -----------------------------------------------------------------------------------
+      # WARNING: Do not modify anything below this line unless you know what you are doing!
+      # -----------------------------------------------------------------------------------
+
+      STEAM_USER="${STEAM_USER:-anonymous}"
+      STEAM_PASS="${STEAM_PASS:-}"
+      STEAM_AUTH="${STEAM_AUTH:-}"
+      DEPOTDOWNLOADER="${DEPOTDOWNLOADER:-0}"
+      : "${STEAM_APPID:?Environment variable STEAM_APPID must be set for $GAME_NAME}"  # mandatory
+
+      # ----------------------------
+      # Locale Setup to suppress warnings
+      # ----------------------------
+      export LANG=en_US.UTF-8
+      export LANGUAGE=en_US:en
+      export LC_ALL=en_US.UTF-8
+
+      # ----------------------------
+      # Logging Setup
+      # ----------------------------
+      SAFE_NAME="${GAME_NAME// /_}_install.log"
+      INSTALL_LOG="$HOME/$SAFE_NAME"
+
+      # Initialize log file
+      : > "$INSTALL_LOG"
+
+      # ----------------------------
+      # Colors
+      # ----------------------------
+      RED=$(tput setaf 1 2>/dev/null || echo "")
+      GREEN=$(tput setaf 2 2>/dev/null || echo "")
+      YELLOW=$(tput setaf 3 2>/dev/null || echo "")
+      BLUE=$(tput setaf 4 2>/dev/null || echo "")
+      CYAN=$(tput setaf 6 2>/dev/null || echo "")
+      WHITE=$(tput setaf 7 2>/dev/null || echo "")
+      BOLD=$(tput bold 2>/dev/null || echo "")
+      NC=$(tput sgr0 2>/dev/null || echo "")
+
+      LINE="${BLUE}════════════════════════════════════════════════════════════════${NC}"
+
+      # ----------------------------
+      # Logging Functions
+      # ----------------------------
+      log_info()    {
+          echo "$(date '+%Y-%m-%d %H:%M:%S') ${BLUE}[INFO]${NC} $*"
+          echo "$(date '+%Y-%m-%d %H:%M:%S') [INFO] $*" >> "$INSTALL_LOG"
+      }
+      log_warn()    {
+          echo "$(date '+%Y-%m-%d %H:%M:%S') ${YELLOW}[WARN]${NC} $*"
+          echo "$(date '+%Y-%m-%d %H:%M:%S') [WARN] $*" >> "$INSTALL_LOG"
+      }
+      log_error()   {
+          echo "$(date '+%Y-%m-%d %H:%M:%S') ${RED}[ERROR]${NC} $*" >&2
+          echo "$(date '+%Y-%m-%d %H:%M:%S') [ERROR] $*" >> "$INSTALL_LOG"
+      }
+      log_success() {
+          echo "$(date '+%Y-%m-%d %H:%M:%S') ${GREEN}[ OK ]${NC} $*"
+          echo "$(date '+%Y-%m-%d %H:%M:%S') [ OK ] $*" >> "$INSTALL_LOG"
+      }
+
+      print_step()    {
+          echo "${BLUE}│${NC}  ${CYAN}→${NC} $*"
+          echo "$(date '+%Y-%m-%d %H:%M:%S') [STEP] $*" >> "$INSTALL_LOG"
+      }
+      print_ok()      {
+          echo "${BLUE}│${NC}  ${GREEN}✓${NC} $*"
+          echo "$(date '+%Y-%m-%d %H:%M:%S') [OK] $*" >> "$INSTALL_LOG"
+      }
+      print_warn()    {
+          echo "${BLUE}│${NC}  ${YELLOW}⚠${NC} $*"
+          echo "$(date '+%Y-%m-%d %H:%M:%S') [WARN] $*" >> "$INSTALL_LOG"
+      }
+      print_error()   {
+          echo "${BLUE}│${NC}  ${RED}✗${NC} $*" >&2
+          echo "$(date '+%Y-%m-%d %H:%M:%S') [ERROR] $*" >> "$INSTALL_LOG"
+      }
+
+      print_centered() {
+          local text="$1"
+          local color="$2"
+          local box_width=62
+          local clean_text=$(printf "%s" "$text" | sed 's/\x1b\[[0-9;]*m//g')
+          local text_len=${#clean_text}
+          local total_padding=$((box_width - text_len))
+          local left_pad=$((total_padding / 2))
+          local right_pad=$((total_padding - left_pad))
+          printf "${BLUE}║${NC}%*s%s%s%s%*s${BLUE}║${NC}\n" "$left_pad" "" "$color" "$text" "${NC}" "$right_pad" ""
+      }
+
+      system_check() {
+          local sys_info_file="$HOME/system_info.txt"
+
+          echo ""
+          echo "${BLUE}╔════════════════════════════════════════════════════════════════╗${NC}"
+          printf "${BLUE}║${NC}%20s${CYAN}${BOLD}%s${NC}%20s${BLUE}║${NC}\n" "" "SYSTEM INFORMATION CHECK" ""
+          echo "${BLUE}╚════════════════════════════════════════════════════════════════╝${NC}"
+          echo ""
+
+          {
+              echo "=================================================================="
+              echo "                   SYSTEM INFORMATION CHECK"
+              echo "=================================================================="
+              echo "Date: $(date '+%Y-%m-%d %H:%M:%S')"
+              echo "=================================================================="
+              echo ""
+          } > "$sys_info_file"
+
+          echo "${BLUE}┌─ ${CYAN}${BOLD}Kernel Information${NC}"
+          if command -v uname &> /dev/null; then
+              local kernel_name kernel_version distro_name="Unknown" distro_version=""
+              kernel_name=$(uname -s)
+              kernel_version=$(uname -r)
+              if [[ -f /etc/os-release ]]; then
+                  while IFS='=' read -r key value; do
+                      value="${value%\"}"
+                      value="${value#\"}"
+                      case "$key" in
+                          PRETTY_NAME) distro_name="$value" ;;
+                          VERSION_ID) distro_version="$value" ;;
+                      esac
+                  done < /etc/os-release
+              elif [[ -f /etc/debian_version ]]; then
+                  distro_name="Debian"
+                  distro_version=$(cat /etc/debian_version 2>/dev/null)
+              fi
+              [[ "$distro_name" == "Unknown" || -z "$distro_name" ]] && distro_name="$kernel_name"
+              echo "${BLUE}│${NC}  ${GREEN}✓${NC} Distro:  ${WHITE}${distro_name}${NC}"
+              echo "${BLUE}│${NC}  ${GREEN}✓${NC} Kernel:  ${WHITE}${kernel_version}${NC}"
+          else
+              echo "${BLUE}│${NC}  ${YELLOW}⚠${NC} Kernel information not available"
+          fi
+          echo "${BLUE}└─${NC}"
+
+          echo "${BLUE}└─${NC}"
+          echo ""
+
+          echo "$(date '+%Y-%m-%d %H:%M:%S') [OK] System information saved to: ${sys_info_file}" >> "$INSTALL_LOG"
+          echo ""
+      }
+
+      validate_steam_appid() {
+          if [[ ! "$STEAM_APPID" =~ ^[0-9]+$ ]]; then
+              log_error "STEAM_APPID must be numeric: $STEAM_APPID"
+              exit 1
+          fi
+      }
+
+      validate_config_url() {
+          if [[ "${CONFIG_INIT:-0}" -eq 1 ]] && [[ -n "$CONFIG_URL" ]]; then
+              if [[ ! "$CONFIG_URL" =~ ^https?://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(/.*)?$ ]]; then
+                  log_error "CONFIG_URL must be a valid HTTP/HTTPS URL: $CONFIG_URL"
+                  exit 1
+              fi
+          fi
+      }
+
+      validate_steam_credentials() {
+          local suspicious_chars='[;&|`$()]'
+          if [[ "$STEAM_USER" =~ $suspicious_chars ]]; then
+              log_error "STEAM_USER contains suspicious characters"
+              exit 1
+          fi
+          if [[ -n "$STEAM_PASS" ]] && [[ "$STEAM_PASS" =~ $suspicious_chars ]]; then
+              log_error "STEAM_PASS contains suspicious characters"
+              exit 1
+          fi
+          if [[ -n "$STEAM_AUTH" ]] && [[ "$STEAM_AUTH" =~ $suspicious_chars ]]; then
+              log_error "STEAM_AUTH contains suspicious characters"
+              exit 1
+          fi
+      }
+
+      validate_path() {
+          local path="$1" name="$2"
+          if [[ "$path" =~ \.\./\.\. ]] || [[ "$path" =~ ^/etc ]] || [[ "$path" =~ ^/root ]]; then
+              log_error "Invalid or dangerous path for $name: $path"
+              exit 1
+          fi
+          if [[ ! "$path" =~ ^"$HOME" ]]; then
+              log_error "Path $name must start with HOME directory: $path"
+              exit 1
+          fi
+      }
+
+      check_dependencies() {
+          local deps=("curl" "tar")
+          local missing=()
+
+          for dep in "${deps[@]}"; do
+              if ! command -v "$dep" >/dev/null 2>&1; then
+                  missing+=("$dep")
+              fi
+          done
+
+          if [[ "${#missing[@]}" -gt 0 ]]; then
+              if command -v apt-get >/dev/null 2>&1; then
+                  export DEBIAN_FRONTEND=noninteractive
+                  apt-get update >/dev/null 2>&1 || true
+                  apt-get install -y curl ca-certificates tar wget >/dev/null 2>&1 || {
+                      print_error "Failed to install dependencies via apt-get"
+                      exit 1
+                  }
+              elif command -v apk >/dev/null 2>&1; then
+                  apk add --no-cache curl ca-certificates tar wget >/dev/null 2>&1 || {
+                      print_error "Failed to install dependencies via apk"
+                      exit 1
+                  }
+              else
+                  print_error "Unsupported Linux distribution"
+                  exit 1
+              fi
+          fi
+          echo "$(date '+%Y-%m-%d %H:%M:%S') [OK] All required dependencies found" >> "$INSTALL_LOG"
+      }
+
+      download_with_retry() {
+          local url="$1" output="$2" retries="${3:-3}" desc="${4:-file}"
+
+          if [[ ! "$url" =~ ^https?://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(/.*)?$ ]]; then
+              echo "$(date '+%Y-%m-%d %H:%M:%S') [ERROR] Invalid URL format: $url" >> "$INSTALL_LOG"
+              return 1
+          fi
+
+          for i in $(seq 1 "$retries"); do
+              local curl_opts=( -fsSL --connect-timeout 30 --max-time 300 --retry 1 --retry-delay 1 --location -H "User-Agent: GameServer-Installer/1.0" -o "$output" )
+              if [[ "$url" =~ ^https:// ]]; then
+                  curl_opts+=(--proto '=https' --tlsv1.2)
+              fi
+              if curl "${curl_opts[@]}" "$url" 2>/dev/null; then
+                  if [[ -f "$output" && -s "$output" ]]; then
+                      echo "$(date '+%Y-%m-%d %H:%M:%S') [OK] Downloaded $desc successfully" >> "$INSTALL_LOG"
+                      return 0
+                  fi
+              fi
+              if [[ "$i" -lt "$retries" ]]; then
+                  sleep 5
+              fi
+          done
+          echo "$(date '+%Y-%m-%d %H:%M:%S') [ERROR] Failed to download $desc after $retries attempts" >> "$INSTALL_LOG"
+          return 1
+      }
+
+      run_or_fail() {
+          local desc="$1"; shift
+          echo "$(date '+%Y-%m-%d %H:%M:%S') [INFO] Starting: $desc" >> "$INSTALL_LOG"
+          if "$@" >> "$INSTALL_LOG" 2>&1; then
+              echo "$(date '+%Y-%m-%d %H:%M:%S') [OK] $desc" >> "$INSTALL_LOG"
+          else
+              local exit_code=$?
+              echo "$(date '+%Y-%m-%d %H:%M:%S') [ERROR] $desc failed with exit code $exit_code" >> "$INSTALL_LOG"
+              print_error "$desc failed (exit code $exit_code)"
+              exit 1
+          fi
+      }
+
+      copy_game_libs() {
+          local items=()
+          if [[ "$#" -gt 0 ]]; then items=("$@"); else items=("${LIB_COPY_ITEMS[@]}"); fi
+          if [[ "${#items[@]}" -eq 0 ]]; then return 0; fi
+          print_step "Copying libraries..."
+          local item src dest
+          for item in "${items[@]}"; do
+              IFS='|' read -r src dest <<< "$item"
+              if [[ -z "${src:-}" || -z "${dest:-}" ]]; then continue; fi
+              if [[ ! -e "$src" ]]; then print_error "Source not found: $src"; continue; fi
+              mkdir -p "$(dirname "$dest")"
+              if [[ -d "$src" ]]; then cp -a "$src" "$dest" >/dev/null 2>&1 && print_ok "Copied directory: $src -> $dest" || print_warn "Failed: $src -> $dest"
+              else cp -f "$src" "$dest" >/dev/null 2>&1 && print_ok "Copied: $src -> $dest" || print_warn "Failed: $src -> $dest"; fi
+          done
+      }
+
+      cleanup() {
+          local exit_code=$?
+          rm -f /tmp/steamcmd.tar.gz /tmp/depotdownloader.zip /tmp/steam_output.log 2>/dev/null || true
+          pkill -f "steamcmd" 2>/dev/null || true
+          pkill -f "DepotDownloader" 2>/dev/null || true
+          unset STEAM_PASS STEAM_AUTH
+          exit "$exit_code"
+      }
+
+      trap cleanup EXIT
+
+      run_steam_command() {
+          local -a cmd_array=()
+          local desc="$2"
+          eval "cmd_array=($1)"
+          echo "$(date '+%Y-%m-%d %H:%M:%S') [INFO] Executing: $desc" >> "$INSTALL_LOG"
+          local temp_output="/tmp/steam_output_$$.log"
+          local exit_code=0
+          echo "${BLUE}│${NC}"
+          "${cmd_array[@]}" 2>&1 | while IFS= read -r line; do
+              echo "$line" >> "$temp_output"
+              local clean_line
+              clean_line=$(echo "$line" | sed -r 's/\x1b\[[0-9;]*[mK]//g' | sed 's/(B\[m//g')
+              if [[ "$clean_line" =~ (Image by gOOvER|discord.goover.dev|LICENSED UNDER|Redirecting stderr) ]] || \
+                 [[ "$clean_line" =~ ^[[:space:]]*$ ]]; then continue; fi
+              if ! echo "$clean_line" | grep -qiE "password|auth|token|secret"; then
+                  if [[ "$clean_line" =~ (ERROR|Failed|Warning|Success|Update|Downloading|Validating|Installing) ]] || \
+                     [[ "$clean_line" =~ "App" ]] || [[ "$clean_line" =~ "state" ]]; then
+                      echo "$clean_line" >> "$INSTALL_LOG" 2>/dev/null || true
+                  fi
+              fi
+              if [[ "$clean_line" =~ (Update|Downloading|Validating|Installing|progress|state|[0-9]+%) ]] || \
+                 [[ "$clean_line" =~ "Success" ]] || [[ "$clean_line" =~ "App.*[0-9]+" ]]; then
+                  if ! echo "$clean_line" | grep -qiE "password|auth|token|secret|login"; then
+                      printf "${BLUE}│${NC}  ${WHITE}%s${NC}\n" "$clean_line"
+                  fi
+              fi
+          done
+          exit_code="${PIPESTATUS[0]}"
+          rm -f "$temp_output"
+          echo "${BLUE}│${NC}"
+          case "$exit_code" in
+              0) echo "$(date '+%Y-%m-%d %H:%M:%S') [OK] $desc completed successfully" >> "$INSTALL_LOG"; return 0 ;;
+              2) log_error "Steam login failed"; print_error "Steam login failed"; exit 1 ;;
+              5) log_error "App not found (AppID: $STEAM_APPID)"; exit 1 ;;
+              7) log_error "Steam is updating"; exit 1 ;;
+              8) log_error "Installation failed (AppID: $STEAM_APPID)"; exit 1 ;;
+              *) if [[ "$exit_code" -ne 0 ]]; then log_warn "$desc exited with code $exit_code"; exit 1; fi ;;
+          esac
+      }
+
+      # ----------------------------
+      # Start Script Output
+      # ----------------------------
+      clear
+      echo ""
+      echo "${BLUE}╔════════════════════════════════════════════════════════════════╗${NC}"
+      printf "${BLUE}║${NC}%23s${YELLOW}${BOLD}%s${NC}%24s${BLUE}║${NC}\n" "" "GAME INSTALLATION" ""
+      game_name_len=${#GAME_NAME}
+      game_left=$(( (64 - game_name_len) / 2 ))
+      game_right=$(( 64 - game_name_len - game_left ))
+      printf "${BLUE}║${NC}%*s${WHITE}%s${NC}%*s${BLUE}║${NC}\n" "$game_left" "" "${GAME_NAME}" "$game_right" ""
+      echo "${BLUE}╚════════════════════════════════════════════════════════════════╝${NC}"
+      echo ""
+
+      system_check
+
+      echo ""
+      echo "${BLUE}┌─ ${CYAN}${BOLD}Pre-flight Checks${NC}"
+      print_step "Validating environment..."
+      check_dependencies
+      print_step "Validating Steam App ID..."
+      validate_steam_appid
+      print_step "Validating configuration..."
+      validate_config_url
+      print_step "Validating Steam credentials..."
+      validate_steam_credentials
+      print_step "Validating paths..."
+      validate_path "$STEAMCMD_DIR" "STEAMCMD_DIR"
+      print_ok "All checks passed"
+      echo "${BLUE}└─${NC}"
+
+      echo ""
+      echo "${BLUE}┌─ ${CYAN}${BOLD}Network Connectivity${NC}"
+      if ! curl -s --connect-timeout 10 --max-time 15 "https://steamcdn-a.akamaihd.net" >/dev/null 2>&1; then
+          print_warn "HTTPS failed, trying HTTP..."
+          if ! curl -s --connect-timeout 10 --max-time 15 "http://steamcdn-a.akamaihd.net" >/dev/null 2>&1; then
+              print_error "Cannot reach Steam servers"
+              echo "${BLUE}└─${NC}"
+              exit 1
+          else
+              print_ok "HTTP connection verified"
+          fi
+      else
+          print_ok "HTTPS connection verified"
+      fi
+      echo "${BLUE}└─${NC}"
+
+      echo ""
+      if [[ "$STEAM_USER" == "anonymous" ]]; then
+          echo "${BLUE}•${NC} ${YELLOW}Using anonymous Steam login${NC}"
+      else
+          echo "${BLUE}•${NC} ${CYAN}Steam user:${NC} ${WHITE}$STEAM_USER${NC}"
+      fi
+
+      # ----------------------------
+      # Game Installation via DepotDownloader
+      # ----------------------------
+      if [[ "$DEPOTDOWNLOADER" == "1" ]]; then
+          echo ""
+          echo "${BLUE}┌─ ${CYAN}${BOLD}Game Installation (DepotDownloader)${NC}"
+          print_step "Installing $GAME_NAME..."
+          mkdir -p "$HOME/depotdownloader"
+          cd "$HOME/depotdownloader"
+
+          if [[ ! -f DepotDownloader ]]; then
+              run_or_fail "Download DepotDownloader" \
+                  download_with_retry \
+                  "https://github.com/SteamRE/DepotDownloader/releases/latest/download/DepotDownloader-Linux-x64" \
+                  "DepotDownloader" 3 "DepotDownloader binary"
+              run_or_fail "Make DepotDownloader executable" chmod +x DepotDownloader
+          fi
+
+          declare -a dd_cmd=( "./DepotDownloader" "-app" "$STEAM_APPID" "-dir" "$HOME" )
+          [[ -n "${STEAM_BETAID:-}" ]] && dd_cmd+=("-beta" "$STEAM_BETAID")
+          [[ -n "${STEAM_BETAPASS:-}" ]] && dd_cmd+=("-betapassword" "$STEAM_BETAPASS")
+          [[ -n "${INSTALL_FLAGS:-}" ]] && { read -ra flags <<< "$INSTALL_FLAGS"; dd_cmd+=("${flags[@]}"); }
+          dd_cmd+=("-username" "$STEAM_USER")
+          [[ -n "$STEAM_PASS" ]] && dd_cmd+=("-password" "$STEAM_PASS")
+          [[ -n "$STEAM_AUTH" ]] && dd_cmd+=("-remember-password" "$STEAM_AUTH")
+
+          cmd_string=""
+          printf -v cmd_string '%q ' "${dd_cmd[@]}"
+          run_steam_command "$cmd_string" "DepotDownloader installation"
+          print_ok "Installation finished"
+          echo "${BLUE}└─${NC}"
+      fi
+
+      # ----------------------------
+      # Game Installation via SteamCMD (default - Linux platform)
+      # ----------------------------
+      if [[ "$DEPOTDOWNLOADER" != "1" ]]; then
+          echo ""
+          echo "${BLUE}┌─ ${CYAN}${BOLD}Game Installation (SteamCMD - Linux)${NC}"
+          mkdir -p "$STEAMCMD_DIR" "$HOME/steamapps"
+
+          print_step "Downloading SteamCMD..."
+          if download_with_retry \
+              "http://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz" \
+              "/tmp/steamcmd.tar.gz" 3 "SteamCMD archive"; then
+              print_ok "SteamCMD downloaded"
+          else
+              print_error "Failed to download SteamCMD"
+              exit 1
+          fi
+
+          print_step "Extracting SteamCMD..."
+          if tar -xzf /tmp/steamcmd.tar.gz -C "$STEAMCMD_DIR" >> "$INSTALL_LOG" 2>&1; then
+              print_ok "SteamCMD extracted"
+          else
+              print_error "Failed to extract SteamCMD"
+              exit 1
+          fi
+
+          print_step "Installing $GAME_NAME (Linux server)..."
+          cd "$STEAMCMD_DIR"
+
+          declare -a steam_cmd=(
+              "./steamcmd.sh"
+              "+force_install_dir" "$HOME"
+              "+login" "$STEAM_USER"
+          )
+          [[ -n "$STEAM_PASS" ]] && steam_cmd+=("$STEAM_PASS")
+          [[ -n "$STEAM_AUTH" ]] && steam_cmd+=("$STEAM_AUTH")
+
+          # Native Linux - do NOT force Windows platform
+          steam_cmd+=("+app_update" "$STEAM_APPID")
+          [[ -n "${STEAM_BETAID:-}" ]] && steam_cmd+=("-beta" "$STEAM_BETAID")
+          [[ -n "${STEAM_BETAPASS:-}" ]] && steam_cmd+=("-betapassword" "$STEAM_BETAPASS")
+          [[ -n "${INSTALL_FLAGS:-}" ]] && { read -ra flags <<< "$INSTALL_FLAGS"; steam_cmd+=("${flags[@]}"); }
+          steam_cmd+=("validate")
+          steam_cmd+=("+app_update" "1007" "validate")
+          steam_cmd+=("+quit")
+
+          cmd_string=""
+          printf -v cmd_string '%q ' "${steam_cmd[@]}"
+          run_steam_command "$cmd_string" "SteamCMD installation (Linux)"
+          print_ok "Installation finished"
+          echo "${BLUE}└─${NC}"
+      fi
+
+      # ----------------------------
+      # Steam Libraries Setup
+      # ----------------------------
+      echo ""
+      echo "${BLUE}┌─ ${CYAN}${BOLD}Steam Libraries Setup${NC}"
+      mkdir -p "$HOME/.steam/sdk32" "$HOME/.steam/sdk64"
+
+      if [[ -f "$STEAMCMD_DIR/linux32/steamclient.so" ]]; then
+          cp -v "$STEAMCMD_DIR/linux32/steamclient.so" "$HOME/.steam/sdk32/steamclient.so" >/dev/null 2>&1 && \
+              print_ok "32-bit Steam library copied" || print_warn "Failed to copy 32-bit library"
+      else
+          print_warn "32-bit Steam library not found"
+      fi
+
+      if [[ -f "$STEAMCMD_DIR/linux64/steamclient.so" ]]; then
+          cp -v "$STEAMCMD_DIR/linux64/steamclient.so" "$HOME/.steam/sdk64/steamclient.so" >/dev/null 2>&1 && \
+              print_ok "64-bit Steam library copied" || print_warn "Failed to copy 64-bit library"
+      else
+          print_warn "64-bit library not found"
+      fi
+      print_ok "Steam Libraries setup complete"
+      echo "${BLUE}└─${NC}"
+
+      # ----------------------------
+      # Game-specific Hooks
+      # ----------------------------
+      echo ""
+      echo "${BLUE}┌─ ${CYAN}${BOLD}Game-specific Hooks${NC}"
+      print_step "Executing custom commands..."
+      copy_game_libs
+
+      if [[ -n "${SteamAppId:-}" ]]; then
+          echo "$SteamAppId" > "$HOME/steam_appid.txt"
+          print_ok "Created steam_appid.txt with Client AppID: $SteamAppId"
+      fi
+
+      # Make server binary executable if present
+      for bin in "$HOME/ConanSandboxServer.sh" "$HOME/ConanSandboxServer" "$HOME/ConanSandbox/Binaries/Linux/ConanSandboxServer-Linux-Shipping"; do
+          [[ -f "$bin" ]] && chmod +x "$bin" && print_ok "chmod +x: $bin"
+      done
+
+      print_ok "Hooks completed"
+      echo "${BLUE}└─${NC}"
+
+      # ----------------------------
+      # Config Setup
+      # ----------------------------
+      echo ""
+      echo "${BLUE}┌─ ${CYAN}${BOLD}Configuration Setup${NC}"
+      if [[ "${CONFIG_INIT:-0}" -eq 1 ]]; then
+          if [[ -f "$CONFIG_DIR/$CONFIG_FILE_NAME" ]]; then
+              print_ok "$CONFIG_FILE_NAME found"
+          else
+              print_warn "$CONFIG_FILE_NAME not found, fetching default..."
+              mkdir -p "$CONFIG_DIR"
+              run_or_fail "Download default $CONFIG_FILE_NAME" \
+                  download_with_retry "$CONFIG_URL" "$CONFIG_DIR/$CONFIG_FILE_NAME" 3 "config file"
+              print_ok "Configuration downloaded"
+          fi
+      else
+          print_step "Skipping (CONFIG_INIT != 1)"
+      fi
+      echo "${BLUE}└─${NC}"
+
+      # ----------------------------
+      # Post-Installation Verification
+      # ----------------------------
+      echo ""
+      echo "${BLUE}┌─ ${CYAN}${BOLD}Post-Installation Verification${NC}"
+
+      steam_files_found=0
+      [[ -f "$HOME/.steam/sdk32/steamclient.so" ]] && steam_files_found=$((steam_files_found + 1))
+      [[ -f "$HOME/.steam/sdk64/steamclient.so" ]] && steam_files_found=$((steam_files_found + 1))
+      [[ "$steam_files_found" -lt 2 ]] && print_warn "Steam libraries incomplete" || print_ok "Steam libraries installed"
+
+      game_files=0
+      if command -v find >/dev/null 2>&1; then
+          game_files="$(find "$HOME" -maxdepth 4 -type f \( -name "ConanSandboxServer*" -o -name "*.sh" \) 2>/dev/null | wc -l || echo 0)"
+      fi
+      [[ "$game_files" -gt 0 ]] && print_ok "Found $game_files server files" || print_warn "Server binary not yet found"
+      [[ -w "$HOME" ]] && print_ok "Permissions correct" || print_warn "HOME directory not writable"
+      [[ -f "$STEAMCMD_DIR/steamcmd.sh" ]] && print_ok "SteamCMD present" || print_warn "SteamCMD not found"
+      print_ok "Verification completed"
+      echo "${BLUE}└─${NC}"
+
+      # ----------------------------
+      # Cleanup
+      # ----------------------------
+      echo ""
+      echo "${BLUE}┌─ ${CYAN}${BOLD}Cleanup${NC}"
+      print_step "Removing temporary files..."
+      rm -f /tmp/steamcmd.tar.gz /tmp/depotdownloader.zip /tmp/steam_output.log
+      print_ok "Cleanup complete"
+      echo "${BLUE}└─${NC}"
+
+      # ----------------------------
+      # Done
+      # ----------------------------
+      echo ""
+      echo "${BLUE}╔════════════════════════════════════════════════════════════════╗${NC}"
+      printf "${BLUE}║${NC}%21s${GREEN}${BOLD}%s${NC}%21s${BLUE}║${NC}\n" "" "INSTALLATION COMPLETED" ""
+      echo "${BLUE}╠════════════════════════════════════════════════════════════════╣${NC}"
+      printf "${BLUE}║${NC}  ${GREEN}[OK]${NC} %-57s${BLUE}║${NC}\n" "${GAME_NAME} successfully installed"
+      printf "${BLUE}║${NC}  Log: %-57s${BLUE}║${NC}\n" "$INSTALL_LOG"
+      printf "${BLUE}║${NC}  Support: %-53s${BLUE}║${NC}\n" "https://donate.goover.dev"
+      echo "${BLUE}╚════════════════════════════════════════════════════════════════╝${NC}"
+      echo ""
+
+      exit 0
+    container: 'ghcr.io/goover/installers:debian'
+    entrypoint: bash
+variables:
+  -
+    name: '[BUILDING] Disable Building Decay'
+    description: 'Set to True to disable building decay/abandonment. False = decay enabled.'
+    env_variable: DISABLE_DECAY
+    default_value: 'True'
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:True,False'
+    sort: 17
+  -
+    name: '[GAMEPLAY] Max Nudity'
+    description: '0 = None; 1 = Partial; 2 = Full'
+    env_variable: MAX_NUDITY
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:0,1,2'
+    sort: 13
+  -
+    name: '[GAMEPLAY] NPC Damage Multiplier'
+    description: 'Multiplier for damage dealt by NPCs. 1 = default.'
+    env_variable: NPC_DAMAGE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+    sort: 14
+  -
+    name: '[GAMEPLAY] Player Damage Multiplier'
+    description: 'Multiplier for damage dealt by players. 1 = default.'
+    env_variable: PLAYER_DAMAGE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+    sort: 15
+  -
+    name: '[GAMEPLAY] XP Rate Multiplier'
+    description: 'Multiplier for all XP gains. 1 = default, 2 = double XP.'
+    env_variable: XP_RATE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+    sort: 16
+  -
+    name: '[MODS] Update Mods?'
+    description: |-
+      Autoupdate Mods on start. Note: Mods must be repackaged for Conan Exiles Enhanced (UE5)
+      to function correctly.
+    env_variable: MODS_UPDATE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - boolean
+    sort: 18
+  -
+    name: '[RCON] RCON Max Karma'
+    description: ''
+    env_variable: RCON_KARMA
+    default_value: 60
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+    sort: 22
+  -
+    name: '[RCON] RCON Message Method'
+    description: '0=broadcast; 1=server; 2=alert; BROADCAST is default. SERVER and ALERT used by Pipi Mod.'
+    env_variable: RCON_METHOD
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:0,1,2'
+    sort: 23
+  -
+    name: '[RCON] RCON Password'
+    description: 'Password for RCON'
+    env_variable: RCON_PW
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+    sort: 21
+  -
+    name: '[RCON] RCON Port'
+    description: 'Port for RCON'
+    env_variable: RCON_PORT
+    default_value: ''
+    user_viewable: true
+    user_editable: false
+    rules:
+      - required
+      - integer
+      - 'between:1024,65536'
+    sort: 20
+  -
+    name: '[RCON] RCON enabled'
+    description: 'Do you want to use RCON?'
+    env_variable: RCON
+    default_value: true
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:true,false'
+    sort: 19
+  -
+    name: '[SERVER] AFK Kick Time (seconds)'
+    description: 'Kick players after this many seconds of inactivity. Default: 2700 (45 min).'
+    env_variable: AFK_KICK_TIME
+    default_value: 2700
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+    sort: 10
+  -
+    name: '[SERVER] Admin Password'
+    description: 'This password gives administration rights.'
+    env_variable: ADMIN_PW
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+    sort: 5
+  -
+    name: '[SERVER] Auto Update'
+    description: 'Update the server on each start.'
+    env_variable: AUTO_UPDATE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - boolean
+    sort: 12
+  -
+    name: '[SERVER] BattlEye enabled?'
+    description: |-
+      This enables BattlEye cheat protection on the server. Funcom highly recommends this to avoid
+      cheaters from affecting your gameplay.
+    env_variable: BATTLEEYE
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - boolean
+    sort: 9
+  -
+    name: '[SERVER] Max Allowed Ping'
+    description: 'Kick players exceeding this ping (ms). Set to 0 to disable.'
+    env_variable: MAX_PING
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+    sort: 11
+  -
+    name: '[SERVER] Max Players'
+    description: 'Maximum number of concurrent players (1-70).'
+    env_variable: MAX_PLAYERS
+    default_value: 40
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+      - 'between:1,70'
+    sort: 6
+  -
+    name: '[SERVER] Message of the Day'
+    description: 'Message shown to players when joining the server.'
+    env_variable: MOTD
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+      - 'max:255'
+    sort: 4
+  -
+    name: '[SERVER] PvP enabled'
+    description: 'When this is flagged, Player vs Player is enabled on the server.'
+    env_variable: PVP
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - boolean
+    sort: 8
+  -
+    name: '[SERVER] Query Port'
+    description: 'Server Query Port'
+    env_variable: QUERY_PORT
+    default_value: ''
+    user_viewable: true
+    user_editable: false
+    rules:
+      - required
+      - integer
+      - 'between:1024,65536'
+    sort: 1
+  -
+    name: '[SERVER] Server Password'
+    description: 'The server password can be changed here.'
+    env_variable: SRV_PW
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+    sort: 3
+  -
+    name: '[SERVER] Server Region'
+    description: |-
+      Selecting a server region will affect how your server is filtered in the list.
+      0 = Europe; 1 = NorthAmerica; 2 = Asia; 3 = Australia; 4 = South America; 5 = Japan
+    env_variable: SRV_REGION
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:0,1,2,3,4,5'
+    sort: 7
+  -
+    name: '[SERVER] Servername'
+    description: 'The name of your server.'
+    env_variable: SRV_NAME
+    default_value: 'Egg by gameserver.tech'
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'max:70'
+    sort: 2
+  -
+    name: '[STEAM] STEAM_APPID'
+    description: 'The ID corresponding to the dedicated server to download.'
+    env_variable: STEAM_APPID
+    default_value: 443030
+    user_viewable: true
+    user_editable: false
+    rules:
+      - required
+      - numeric
+      - 'digits_between:1,7'
+    sort: 24
