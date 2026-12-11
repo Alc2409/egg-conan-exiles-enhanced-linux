@@ -2,7 +2,7 @@ _comment: 'DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL'
 meta:
   version: PLCN_v3
   update_url: null
-exported_at: '2026-11-20T02:32:58+00:00'
+exported_at: '2026-05-10T05:15:42+00:00'
 name: 'Conan Exiles Enhanced (Linux)'
 author: info@goover.de
 uuid: b8e3f9a2-6c14-4d2e-9187-3a5c70d1e8f4
@@ -680,6 +680,52 @@ scripts:
     entrypoint: bash
 variables:
   -
+    sort: 5
+    name: '[SERVER] Admin Password'
+    description: 'This password gives administration rights.'
+    env_variable: ADMIN_PW
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+  -
+    sort: 10
+    name: '[SERVER] AFK Kick Time (seconds)'
+    description: 'Kick players after this many seconds of inactivity. Default: 2700 (45 min).'
+    env_variable: AFK_KICK_TIME
+    default_value: 2700
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+  -
+    sort: 12
+    name: '[SERVER] Auto Update'
+    description: 'Update the server on each start.'
+    env_variable: AUTO_UPDATE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - boolean
+  -
+    sort: 9
+    name: '[SERVER] BattlEye enabled?'
+    description: |-
+      This enables BattlEye cheat protection on the server. Funcom highly recommends this to avoid
+      cheaters from affecting your gameplay.
+    env_variable: BATTLEEYE
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - boolean
+  -
+    sort: 17
     name: '[BUILDING] Disable Building Decay'
     description: 'Set to True to disable building decay/abandonment. False = decay enabled.'
     env_variable: DISABLE_DECAY
@@ -690,8 +736,8 @@ variables:
       - required
       - string
       - 'in:True,False'
-    sort: 17
   -
+    sort: 13
     name: '[GAMEPLAY] Max Nudity'
     description: '0 = None; 1 = Partial; 2 = Full'
     env_variable: MAX_NUDITY
@@ -702,41 +748,31 @@ variables:
       - required
       - string
       - 'in:0,1,2'
-    sort: 13
   -
-    name: '[GAMEPLAY] NPC Damage Multiplier'
-    description: 'Multiplier for damage dealt by NPCs. 1 = default.'
-    env_variable: NPC_DAMAGE
-    default_value: 1
+    sort: 11
+    name: '[SERVER] Max Allowed Ping'
+    description: 'Kick players exceeding this ping (ms). Set to 0 to disable.'
+    env_variable: MAX_PING
+    default_value: 0
     user_viewable: true
     user_editable: true
     rules:
       - required
       - numeric
-    sort: 14
   -
-    name: '[GAMEPLAY] Player Damage Multiplier'
-    description: 'Multiplier for damage dealt by players. 1 = default.'
-    env_variable: PLAYER_DAMAGE
-    default_value: 1
+    sort: 6
+    name: '[SERVER] Max Players'
+    description: 'Maximum number of concurrent players (1-70).'
+    env_variable: MAX_PLAYERS
+    default_value: 40
     user_viewable: true
     user_editable: true
     rules:
       - required
       - numeric
-    sort: 15
+      - 'between:1,70'
   -
-    name: '[GAMEPLAY] XP Rate Multiplier'
-    description: 'Multiplier for all XP gains. 1 = default, 2 = double XP.'
-    env_variable: XP_RATE
-    default_value: 1
-    user_viewable: true
-    user_editable: true
-    rules:
-      - required
-      - numeric
-    sort: 16
-  -
+    sort: 18
     name: '[MODS] Update Mods?'
     description: |-
       Autoupdate Mods on start. Note: Mods must be repackaged for Conan Exiles Enhanced (UE5)
@@ -748,134 +784,8 @@ variables:
     rules:
       - required
       - boolean
-    sort: 18
   -
-    name: '[RCON] RCON Max Karma'
-    description: ''
-    env_variable: RCON_KARMA
-    default_value: 60
-    user_viewable: true
-    user_editable: true
-    rules:
-      - required
-      - numeric
-    sort: 22
-  -
-    name: '[RCON] RCON Message Method'
-    description: '0=broadcast; 1=server; 2=alert; BROADCAST is default. SERVER and ALERT used by Pipi Mod.'
-    env_variable: RCON_METHOD
-    default_value: 0
-    user_viewable: true
-    user_editable: true
-    rules:
-      - required
-      - string
-      - 'in:0,1,2'
-    sort: 23
-  -
-    name: '[RCON] RCON Password'
-    description: 'Password for RCON'
-    env_variable: RCON_PW
-    default_value: ''
-    user_viewable: true
-    user_editable: true
-    rules:
-      - nullable
-      - string
-    sort: 21
-  -
-    name: '[RCON] RCON Port'
-    description: 'Port for RCON'
-    env_variable: RCON_PORT
-    default_value: ''
-    user_viewable: true
-    user_editable: false
-    rules:
-      - required
-      - integer
-      - 'between:1024,65536'
-    sort: 20
-  -
-    name: '[RCON] RCON enabled'
-    description: 'Do you want to use RCON?'
-    env_variable: RCON
-    default_value: true
-    user_viewable: true
-    user_editable: true
-    rules:
-      - required
-      - string
-      - 'in:true,false'
-    sort: 19
-  -
-    name: '[SERVER] AFK Kick Time (seconds)'
-    description: 'Kick players after this many seconds of inactivity. Default: 2700 (45 min).'
-    env_variable: AFK_KICK_TIME
-    default_value: 2700
-    user_viewable: true
-    user_editable: true
-    rules:
-      - required
-      - numeric
-    sort: 10
-  -
-    name: '[SERVER] Admin Password'
-    description: 'This password gives administration rights.'
-    env_variable: ADMIN_PW
-    default_value: ''
-    user_viewable: true
-    user_editable: true
-    rules:
-      - nullable
-      - string
-    sort: 5
-  -
-    name: '[SERVER] Auto Update'
-    description: 'Update the server on each start.'
-    env_variable: AUTO_UPDATE
-    default_value: 1
-    user_viewable: true
-    user_editable: true
-    rules:
-      - required
-      - boolean
-    sort: 12
-  -
-    name: '[SERVER] BattlEye enabled?'
-    description: |-
-      This enables BattlEye cheat protection on the server. Funcom highly recommends this to avoid
-      cheaters from affecting your gameplay.
-    env_variable: BATTLEEYE
-    default_value: 0
-    user_viewable: true
-    user_editable: true
-    rules:
-      - boolean
-    sort: 9
-  -
-    name: '[SERVER] Max Allowed Ping'
-    description: 'Kick players exceeding this ping (ms). Set to 0 to disable.'
-    env_variable: MAX_PING
-    default_value: 0
-    user_viewable: true
-    user_editable: true
-    rules:
-      - required
-      - numeric
-    sort: 11
-  -
-    name: '[SERVER] Max Players'
-    description: 'Maximum number of concurrent players (1-70).'
-    env_variable: MAX_PLAYERS
-    default_value: 40
-    user_viewable: true
-    user_editable: true
-    rules:
-      - required
-      - numeric
-      - 'between:1,70'
-    sort: 6
-  -
+    sort: 4
     name: '[SERVER] Message of the Day'
     description: 'Message shown to players when joining the server.'
     env_variable: MOTD
@@ -886,8 +796,30 @@ variables:
       - nullable
       - string
       - 'max:255'
-    sort: 4
   -
+    sort: 14
+    name: '[GAMEPLAY] NPC Damage Multiplier'
+    description: 'Multiplier for damage dealt by NPCs. 1 = default.'
+    env_variable: NPC_DAMAGE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+  -
+    sort: 15
+    name: '[GAMEPLAY] Player Damage Multiplier'
+    description: 'Multiplier for damage dealt by players. 1 = default.'
+    env_variable: PLAYER_DAMAGE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+  -
+    sort: 8
     name: '[SERVER] PvP enabled'
     description: 'When this is flagged, Player vs Player is enabled on the server.'
     env_variable: PVP
@@ -896,8 +828,8 @@ variables:
     user_editable: true
     rules:
       - boolean
-    sort: 8
   -
+    sort: 1
     name: '[SERVER] Query Port'
     description: 'Server Query Port'
     env_variable: QUERY_PORT
@@ -908,8 +840,78 @@ variables:
       - required
       - integer
       - 'between:1024,65536'
-    sort: 1
   -
+    sort: 19
+    name: '[RCON] RCON enabled'
+    description: 'Do you want to use RCON?'
+    env_variable: RCON
+    default_value: true
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:true,false'
+  -
+    sort: 22
+    name: '[RCON] RCON Max Karma'
+    description: ''
+    env_variable: RCON_KARMA
+    default_value: 60
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+  -
+    sort: 23
+    name: '[RCON] RCON Message Method'
+    description: '0=broadcast; 1=server; 2=alert; BROADCAST is default. SERVER and ALERT used by Pipi Mod.'
+    env_variable: RCON_METHOD
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:0,1,2'
+  -
+    sort: 20
+    name: '[RCON] RCON Port'
+    description: 'Port for RCON'
+    env_variable: RCON_PORT
+    default_value: ''
+    user_viewable: true
+    user_editable: false
+    rules:
+      - required
+      - integer
+      - 'between:1024,65536'
+  -
+    sort: 21
+    name: '[RCON] RCON Password'
+    description: 'Password for RCON'
+    env_variable: RCON_PW
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+  -
+    sort: 2
+    name: '[SERVER] Servername'
+    description: 'The name of your server.'
+    env_variable: SRV_NAME
+    default_value: 'Egg by gameserver.tech'
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'max:70'
+  -
+    sort: 3
     name: '[SERVER] Server Password'
     description: 'The server password can be changed here.'
     env_variable: SRV_PW
@@ -919,8 +921,8 @@ variables:
     rules:
       - nullable
       - string
-    sort: 3
   -
+    sort: 7
     name: '[SERVER] Server Region'
     description: |-
       Selecting a server region will affect how your server is filtered in the list.
@@ -933,20 +935,8 @@ variables:
       - required
       - string
       - 'in:0,1,2,3,4,5'
-    sort: 7
   -
-    name: '[SERVER] Servername'
-    description: 'The name of your server.'
-    env_variable: SRV_NAME
-    default_value: 'Egg by gameserver.tech'
-    user_viewable: true
-    user_editable: true
-    rules:
-      - required
-      - string
-      - 'max:70'
-    sort: 2
-  -
+    sort: 24
     name: '[STEAM] STEAM_APPID'
     description: 'The ID corresponding to the dedicated server to download.'
     env_variable: STEAM_APPID
@@ -957,4 +947,14 @@ variables:
       - required
       - numeric
       - 'digits_between:1,7'
-    sort: 24
+  -
+    sort: 16
+    name: '[GAMEPLAY] XP Rate Multiplier'
+    description: 'Multiplier for all XP gains. 1 = default, 2 = double XP.'
+    env_variable: XP_RATE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
