@@ -1,0 +1,426 @@
+_comment: 'DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PANEL'
+meta:
+  version: PLCN_v3
+  update_url: null
+exported_at: '2026-05-10T05:15:42+00:00'
+name: 'Conan Exiles Enhanced (Linux) Debug'
+author: info@goover.de
+uuid: 09dca2a0-e706-4b80-a2c2-d37289115d31
+description: |-
+  Conan Exiles is an open-world survival game set in the brutal lands of Conan the Barbarian.
+  Survive in a savage world, build your kingdom, and dominate your enemies in brutal combat
+  and epic warfare.
+
+  This egg runs the native Linux Dedicated Server introduced with Conan Exiles Enhanced (UE5,
+  May 2026). No Wine required.
+icon: null
+tags:
+  - goover.dev
+features:
+  - steam_disk_space
+docker_images:
+  'ghcr.io/goover/nonfree:conan-linux': 'ghcr.io/goover/nonfree:conan-linux'
+file_denylist: {  }
+startup_commands:
+  Default: './ConanSandbox/Binaries/Linux/ConanSandboxServer-Linux-Shipping -log -Port={{SERVER_PORT}} -QueryPort={{QUERY_PORT}} -MULTIHOME=0.0.0.0 -MaxPlayers={{MAX_PLAYERS}}'
+config:
+  files:
+    ConanSandbox/Saved/Config/LinuxServer/ServerSettings.ini:
+      parser: ini
+      find:
+        ServerSettings.AdminPassword: '{{server.environment.ADMIN_PW}}'
+        ServerSettings.ServerName: '{{server.environment.SRV_NAME}}'
+        ServerSettings.IsBattlEyeEnabled: '{{server.environment.BATTLEEYE}}'
+        ServerSettings.PVPEnabled: '{{server.environment.PVP}}'
+        ServerSettings.ServerPassword: '{{server.environment.SRV_PW}}'
+        ServerSettings.serverRegion: '{{server.environment.SRV_REGION}}'
+        ServerSettings.MaxNudity: '{{server.environment.MAX_NUDITY}}'
+        ServerSettings.ServerMessageOfTheDay: '{{server.environment.MOTD}}'
+        ServerSettings.MaxAllowedPing: '{{server.environment.MAX_PING}}'
+        ServerSettings.KickAFKTime: '{{server.environment.AFK_KICK_TIME}}'
+        ServerSettings.PlayerXPRateMultiplier: '{{server.environment.XP_RATE}}'
+        ServerSettings.PlayerDamageMultiplier: '{{server.environment.PLAYER_DAMAGE}}'
+        ServerSettings.NPCDamageMultiplier: '{{server.environment.NPC_DAMAGE}}'
+        ServerSettings.DisableBuildingAbandonment: '{{server.environment.DISABLE_DECAY}}'
+    ConanSandbox/Saved/Config/LinuxServer/Engine.ini:
+      parser: ini
+      find:
+        OnlineSubsystem.ServerPassword: '{{server.environment.SRV_PW}}'
+        OnlineSubsystem.ServerName: '{{server.environment.SRV_NAME}}'
+        OnlineSubsystemNull.GameServerQueryPort: '{{server.environment.QUERY_PORT}}'
+    ConanSandbox/Saved/Config/LinuxServer/Game.ini:
+      parser: ini
+      find:
+        RconPlugin.RconEnabled: '{{server.environment.RCON}}'
+        RconPlugin.RconPort: '{{server.environment.RCON_PORT}}'
+        RconPlugin.RconPassword: '{{server.environment.RCON_PW}}'
+        RconPlugin.RconMaxKarma: '{{server.environment.RCON_KARMA}}'
+        RconPlugin.RconMessageMethod: '{{server.environment.RCON_METHOD}}'
+  startup:
+    done: '0]LogServerStats: Startup report. StartupTime='
+  logs: {  }
+  stop: ^C
+scripts:
+  installation:
+    script: |-
+      #!/bin/bash
+      HOME=/mnt/server
+      export HOME
+      INSTALL_LOG="$HOME/Conan_Exile_Enhanced_install.log"
+      STEAMCMD_DIR="$HOME/steamcmd"
+      STEAM_APPID="${STEAM_APPID:-443030}"
+      STEAM_USER="${STEAM_USER:-anonymous}"
+      STEAM_PASS="${STEAM_PASS:-}"
+      STEAM_AUTH="${STEAM_AUTH:-}"
+
+      mkdir -p "$HOME"
+      exec > >(tee -a "$INSTALL_LOG") 2>&1
+
+      echo "======================================"
+      echo "[INFO] Inicio: $(date '+%Y-%m-%d %H:%M:%S')"
+      echo "[INFO] HOME=$HOME"
+      echo "[INFO] STEAM_APPID=$STEAM_APPID"
+      echo "[INFO] STEAM_USER=$STEAM_USER"
+      echo "[INFO] PWD=$(pwd)"
+      echo "======================================"
+
+      chown -R root:root /mnt 2>&1 || echo "[WARN] chown em /mnt retornou erro, seguindo..."
+
+      if ! [[ "$STEAM_APPID" =~ ^[0-9]+$ ]]; then
+          echo "[ERROR] STEAM_APPID invalido: '$STEAM_APPID'"
+          exit 1
+      fi
+
+      if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1; then
+          echo "[INFO] Instalando dependencias (curl, ca-certificates, tar)..."
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update && apt-get install -y curl ca-certificates tar || {
+              echo "[ERROR] Falha ao instalar dependencias."
+              exit 1
+          }
+      fi
+
+      mkdir -p "$STEAMCMD_DIR" "$HOME/steamapps"
+
+      echo "[INFO] Baixando SteamCMD..."
+      curl -fsSL --connect-timeout 20 --max-time 300 -o /tmp/steamcmd.tar.gz "http://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz" || {
+          echo "[ERROR] Falha no download do SteamCMD."
+          exit 1
+      }
+
+      echo "[INFO] Extraindo SteamCMD..."
+      tar -xzf /tmp/steamcmd.tar.gz -C "$STEAMCMD_DIR" || {
+          echo "[ERROR] Falha ao extrair SteamCMD."
+          exit 1
+      }
+      rm -f /tmp/steamcmd.tar.gz
+
+      echo "[INFO] Executando SteamCMD para AppID $STEAM_APPID..."
+      cd "$STEAMCMD_DIR" || exit 1
+
+      ./steamcmd.sh \
+          +force_install_dir "$HOME" \
+          +login "$STEAM_USER" ${STEAM_PASS:+"$STEAM_PASS"} ${STEAM_AUTH:+"$STEAM_AUTH"} \
+          +app_update "$STEAM_APPID" validate \
+          +app_update 1007 validate \
+          +quit
+      STEAM_EXIT=$?
+      echo "[INFO] SteamCMD finalizou com exit code: $STEAM_EXIT"
+
+      if [ "$STEAM_EXIT" -ne 0 ]; then
+          echo "[ERROR] SteamCMD falhou (exit code $STEAM_EXIT)."
+          exit "$STEAM_EXIT"
+      fi
+
+      mkdir -p "$HOME/.steam/sdk32" "$HOME/.steam/sdk64"
+      [ -f "$STEAMCMD_DIR/linux32/steamclient.so" ] && cp -f "$STEAMCMD_DIR/linux32/steamclient.so" "$HOME/.steam/sdk32/steamclient.so"
+      [ -f "$STEAMCMD_DIR/linux64/steamclient.so" ] && cp -f "$STEAMCMD_DIR/linux64/steamclient.so" "$HOME/.steam/sdk64/steamclient.so"
+
+      for bin in "$HOME/ConanSandboxServer.sh" "$HOME/ConanSandboxServer" "$HOME/ConanSandbox/Binaries/Linux/ConanSandboxServer-Linux-Shipping"; do
+          [ -f "$bin" ] && chmod +x "$bin" && echo "[OK] chmod +x: $bin"
+      done
+
+      echo "[OK] Instalacao concluida em $(date '+%Y-%m-%d %H:%M:%S')"
+      exit 0
+    container: 'ghcr.io/goover/installers:debian'
+    entrypoint: bash
+variables:
+  -
+    sort: 5
+    name: '[SERVER] Admin Password'
+    description: 'This password gives administration rights.'
+    env_variable: ADMIN_PW
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+  -
+    sort: 10
+    name: '[SERVER] AFK Kick Time (seconds)'
+    description: 'Kick players after this many seconds of inactivity. Default: 2700 (45 min).'
+    env_variable: AFK_KICK_TIME
+    default_value: 2700
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+  -
+    sort: 12
+    name: '[SERVER] Auto Update'
+    description: 'Update the server on each start.'
+    env_variable: AUTO_UPDATE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - boolean
+  -
+    sort: 9
+    name: '[SERVER] BattlEye enabled?'
+    description: |-
+      This enables BattlEye cheat protection on the server. Funcom highly recommends this to avoid
+      cheaters from affecting your gameplay.
+    env_variable: BATTLEEYE
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - boolean
+  -
+    sort: 17
+    name: '[BUILDING] Disable Building Decay'
+    description: 'Set to True to disable building decay/abandonment. False = decay enabled.'
+    env_variable: DISABLE_DECAY
+    default_value: 'True'
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:True,False'
+  -
+    sort: 13
+    name: '[GAMEPLAY] Max Nudity'
+    description: '0 = None; 1 = Partial; 2 = Full'
+    env_variable: MAX_NUDITY
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:0,1,2'
+  -
+    sort: 11
+    name: '[SERVER] Max Allowed Ping'
+    description: 'Kick players exceeding this ping (ms). Set to 0 to disable.'
+    env_variable: MAX_PING
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+  -
+    sort: 6
+    name: '[SERVER] Max Players'
+    description: 'Maximum number of concurrent players (1-70).'
+    env_variable: MAX_PLAYERS
+    default_value: 40
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+      - 'between:1,70'
+  -
+    sort: 18
+    name: '[MODS] Update Mods?'
+    description: |-
+      Autoupdate Mods on start. Note: Mods must be repackaged for Conan Exiles Enhanced (UE5)
+      to function correctly.
+    env_variable: MODS_UPDATE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - boolean
+  -
+    sort: 4
+    name: '[SERVER] Message of the Day'
+    description: 'Message shown to players when joining the server.'
+    env_variable: MOTD
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+      - 'max:255'
+  -
+    sort: 14
+    name: '[GAMEPLAY] NPC Damage Multiplier'
+    description: 'Multiplier for damage dealt by NPCs. 1 = default.'
+    env_variable: NPC_DAMAGE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+  -
+    sort: 15
+    name: '[GAMEPLAY] Player Damage Multiplier'
+    description: 'Multiplier for damage dealt by players. 1 = default.'
+    env_variable: PLAYER_DAMAGE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+  -
+    sort: 8
+    name: '[SERVER] PvP enabled'
+    description: 'When this is flagged, Player vs Player is enabled on the server.'
+    env_variable: PVP
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - boolean
+  -
+    sort: 1
+    name: '[SERVER] Query Port'
+    description: 'Server Query Port'
+    env_variable: QUERY_PORT
+    default_value: ''
+    user_viewable: true
+    user_editable: false
+    rules:
+      - required
+      - integer
+      - 'between:1024,65536'
+  -
+    sort: 19
+    name: '[RCON] RCON enabled'
+    description: 'Do you want to use RCON?'
+    env_variable: RCON
+    default_value: true
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:true,false'
+  -
+    sort: 22
+    name: '[RCON] RCON Max Karma'
+    description: ''
+    env_variable: RCON_KARMA
+    default_value: 60
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
+  -
+    sort: 23
+    name: '[RCON] RCON Message Method'
+    description: '0=broadcast; 1=server; 2=alert; BROADCAST is default. SERVER and ALERT used by Pipi Mod.'
+    env_variable: RCON_METHOD
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:0,1,2'
+  -
+    sort: 20
+    name: '[RCON] RCON Port'
+    description: 'Port for RCON'
+    env_variable: RCON_PORT
+    default_value: ''
+    user_viewable: true
+    user_editable: false
+    rules:
+      - required
+      - integer
+      - 'between:1024,65536'
+  -
+    sort: 21
+    name: '[RCON] RCON Password'
+    description: 'Password for RCON'
+    env_variable: RCON_PW
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+  -
+    sort: 2
+    name: '[SERVER] Servername'
+    description: 'The name of your server.'
+    env_variable: SRV_NAME
+    default_value: 'Egg by gameserver.tech'
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'max:70'
+  -
+    sort: 3
+    name: '[SERVER] Server Password'
+    description: 'The server password can be changed here.'
+    env_variable: SRV_PW
+    default_value: ''
+    user_viewable: true
+    user_editable: true
+    rules:
+      - nullable
+      - string
+  -
+    sort: 7
+    name: '[SERVER] Server Region'
+    description: |-
+      Selecting a server region will affect how your server is filtered in the list.
+      0 = Europe; 1 = NorthAmerica; 2 = Asia; 3 = Australia; 4 = South America; 5 = Japan
+    env_variable: SRV_REGION
+    default_value: 0
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - string
+      - 'in:0,1,2,3,4,5'
+  -
+    sort: 24
+    name: '[STEAM] STEAM_APPID'
+    description: 'The ID corresponding to the dedicated server to download.'
+    env_variable: STEAM_APPID
+    default_value: 443030
+    user_viewable: true
+    user_editable: false
+    rules:
+      - required
+      - numeric
+      - 'digits_between:1,7'
+  -
+    sort: 16
+    name: '[GAMEPLAY] XP Rate Multiplier'
+    description: 'Multiplier for all XP gains. 1 = default, 2 = double XP.'
+    env_variable: XP_RATE
+    default_value: 1
+    user_viewable: true
+    user_editable: true
+    rules:
+      - required
+      - numeric
